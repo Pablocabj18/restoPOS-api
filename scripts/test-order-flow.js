@@ -485,6 +485,9 @@ async function main() {
       body: JSON.stringify({ status: 'delivered' })
     })
     assert.equal(transitioned.status, 'delivered')
+    await expectStatus(`/orders/${order.id}/status`, 409, {
+      method: 'PATCH', headers: roleHeaders('cashier'), body: JSON.stringify({ status: 'paid' })
+    })
     const cashPayment = await request(`/orders/${order.id}/payments`, {
       method: 'POST',
       headers: { ...roleHeaders('cashier'), 'Idempotency-Key': 'cash-main-order' },

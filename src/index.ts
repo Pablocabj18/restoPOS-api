@@ -2088,6 +2088,12 @@ const transitionOrderStatus = async (req: Request, res: Response) => {
     if (!(statusRoles[requestedStatus] || []).includes(role)) {
       return res.status(403).json({ error: 'El rol no puede realizar esta transición' })
     }
+    // POST /orders/:id/payments is what marks an order as paid. This only lets
+    // through an order whose payment was saved but whose status wasn't updated.
+    if (requestedStatus === OrderStatus.PAID &&
+      !await AppDataSource.getRepository(Payment).findOne({ where: { orderId: id } })) {
+      return res.status(409).json({ error: 'Registrá el cobro para marcar la orden como pagada' })
+    }
 
     await orderRepo.update(id, {
       status: requestedStatus,

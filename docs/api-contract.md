@@ -370,7 +370,8 @@ Valid workflow and roles:
 | PAID | CLOSED | ADMIN, CASHIER |
 
 Invalid transitions return `409` with `allowedStatuses`; insufficient roles
-return `403`.
+return `403`. PAID also requires a registered payment (`409` otherwise): use
+`POST /orders/:id/payments`, which moves the order to PAID by itself.
 
 ### Legacy `POST /orders/:id/close`
 
