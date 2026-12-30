@@ -9,10 +9,11 @@ export class Restaurant {
   @Column()
   name?: string
 
-  @Column({ type: 'varchar', length: 7, nullable: true })
+  // Branding is only read by business.ts. Keeping it out of default selects means
+  // login doesn't depend on these columns or load the logo (a data URL).
+  @Column({ type: 'varchar', length: 7, nullable: true, select: false })
   brandColor?: string | null
 
-  // Data URL. Not selected by default so it isn't dragged into every user query.
   @Column({ type: 'mediumtext', nullable: true, select: false })
   logo?: string | null
 
