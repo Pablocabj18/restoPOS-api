@@ -1225,7 +1225,7 @@ app.post('/tables/:id/public-link/regenerate', authenticateToken, requireRole(Us
 })
 
 // ============ TABLES ============
-app.get('/tables', async (req: Request, res: Response) => {
+app.get('/tables', authenticateToken, async (req: Request, res: Response) => {
   try {
     const tableRepo = AppDataSource.getRepository(Table)
     const tables = await tableRepo.find({ where: { active: true }, order: { number: 'ASC' } })
@@ -1669,7 +1669,7 @@ app.post('/orders', authenticateToken, async (req: Request, res: Response) => {
   }
 })
 
-app.get('/orders/:id', async (req: Request, res: Response) => {
+app.get('/orders/:id', authenticateToken, async (req: Request, res: Response) => {
   try {
     const id = Number(req.params.id)
     if (!Number.isInteger(id) || id <= 0) {
@@ -2112,7 +2112,7 @@ const transitionOrderStatus = async (req: Request, res: Response) => {
 app.patch('/orders/:id/status', authenticateToken, transitionOrderStatus)
 app.put('/orders/:id/status', authenticateToken, transitionOrderStatus)
 
-app.post('/orders/:id/close', authenticateToken, async (req: Request, res: Response) => {
+app.post('/orders/:id/close', authenticateToken, requireRole(UserRole.ADMIN, UserRole.CASHIER), async (req: Request, res: Response) => {
   try {
     const id = req.params.id as string
     const orderRepo = AppDataSource.getRepository(Order)
@@ -2123,6 +2123,13 @@ app.post('/orders/:id/close', authenticateToken, async (req: Request, res: Respo
     const order = await orderRepo.findOne({ where: { id: parseInt(id) } })
     if (!order) {
       return res.status(404).json({ error: 'Orden no encontrada' })
+    }
+    // A retry must not free the table again: it may already have new customers.
+    if (order.status === OrderStatus.CLOSED) {
+      return res.json({ success: true, total: order.total, status: OrderStatus.CLOSED, tableSessionId: order.tableSessionId || null })
+    }
+    if (order.status !== OrderStatus.PAID) {
+      return res.status(409).json({ error: 'Sólo se puede cerrar una orden pagada', status: order.status })
     }
 
     await orderRepo.update(id, {

@@ -271,7 +271,7 @@ Session shape:
 
 ## Tables
 
-`GET /tables` preserves all legacy fields and adds:
+`GET /tables` requires a JWT, preserves all legacy fields and adds:
 
 ```json
 {
@@ -311,7 +311,7 @@ the session starts when the first item is persisted. The response includes
 
 ### `GET /orders/:id` and `GET /orders`
 
-Each order includes:
+Both require a JWT. Each order includes:
 
 ```json
 {
@@ -374,8 +374,9 @@ return `403`.
 
 ### Legacy `POST /orders/:id/close`
 
-Kept for the current frontend. It directly sets CLOSED, frees the table, and
-closes the linked table session. Response:
+Kept for the current frontend. ADMIN or CASHIER only, and the order must be PAID
+(`409` otherwise). It sets CLOSED, frees the table, and closes the linked table
+session. Closing a CLOSED order again changes nothing. Response:
 `{ "success": true, "total": number|string, "status": "closed", "tableSessionId": number|null }`.
 
 ## Payments

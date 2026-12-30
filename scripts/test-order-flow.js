@@ -234,7 +234,7 @@ async function main() {
     const allProductsAfterDelete = await request('/products/all', { headers: adminHeaders })
     assert.equal(allProductsAfterDelete.find(candidate => candidate.id === testProduct.id).available, false)
 
-    const tablesWithLegacyOrder = await request('/tables')
+    const tablesWithLegacyOrder = await request('/tables', { headers })
     assert.equal(tablesWithLegacyOrder.find(candidate => candidate.id === 2).status, 'free')
     const statsWithLegacyOrder = await request('/stats', { headers })
     assert.equal(statsWithLegacyOrder.occupiedTables, 0)
@@ -256,9 +256,13 @@ async function main() {
       method: 'POST', headers, body: JSON.stringify({ tableId: draftTable.id })
     })
     assert.equal(sameDraftOrder.id, draftOrder.id)
-    const tablesAfterDraftVisit = await request('/tables')
+    const tablesAfterDraftVisit = await request('/tables', { headers })
     assert.equal(tablesAfterDraftVisit.find(candidate => candidate.id === draftTable.id).status, 'free')
-    await request(`/orders/${draftOrder.id}/close`, { method: 'POST', headers })
+    await expectStatus('/tables', 401)
+    await expectStatus(`/orders/${draftOrder.id}`, 401)
+    await expectStatus(`/orders/${draftOrder.id}/close`, 403, { method: 'POST', headers })
+    await expectStatus(`/orders/${draftOrder.id}/close`, 409, { method: 'POST', headers: adminHeaders })
+    await request(`/orders/${draftOrder.id}/status`, { method: 'PATCH', headers, body: JSON.stringify({ status: 'cancelled' }) })
 
     const reservationEventPromise = waitForEvent(waiterSocket, 'reservation:created')
     const reservation = await request('/reservations', {
@@ -325,7 +329,7 @@ async function main() {
     assert.equal(secondAdd.item.id, firstAdd.item.id)
     assert.equal(secondAdd.item.quantity, 5)
 
-    let detail = await request(`/orders/${order.id}`)
+    let detail = await request(`/orders/${order.id}`, { headers })
     assert.equal(detail.items.length, 1)
     assert.equal(detail.items[0].id, firstAdd.item.id)
     assert.equal(detail.items[0].productId, product.id)
@@ -352,7 +356,7 @@ async function main() {
     assert.equal(customerRequest.status, 'pending')
     assert.equal(customerRequest.items[0].notes, 'desde QR')
     assert.equal((await customerCreatedEvent).requestId, customerRequest.id)
-    detail = await request(`/orders/${order.id}`)
+    detail = await request(`/orders/${order.id}`, { headers })
     assert.equal(Number(detail.total), beforeCustomerRequest, 'pending request must not modify the POS order')
     const pendingCustomerRequests = await request('/customer-order-requests?status=pending', { headers })
     assert.equal(pendingCustomerRequests.some(candidate => candidate.id === customerRequest.id), true)
@@ -379,7 +383,7 @@ async function main() {
     await expectStatus(`/public/tables/${publicLink.token}`, 404)
     const acceptedQrItem = acceptedRequest.order.items.find(item => item.notes === 'desde QR')
     await request(`/orders/${order.id}/items/${acceptedQrItem.id}`, { method: 'DELETE', headers })
-    detail = await request(`/orders/${order.id}`)
+    detail = await request(`/orders/${order.id}`, { headers })
     assert.equal(detail.items[0].product.name, product.name)
     assert.equal(detail.items[0].quantity, 5)
     assert.equal(Number(detail.items[0].unitPrice), Number(product.price))
@@ -390,11 +394,11 @@ async function main() {
       method: 'PUT', headers,
       body: JSON.stringify({ quantity: 4 })
     })
-    detail = await request(`/orders/${order.id}`)
+    detail = await request(`/orders/${order.id}`, { headers })
     assert.equal(detail.items[0].quantity, 4)
     assert.equal(Number(detail.total), Number(product.price) * 4)
 
-    const tables = await request('/tables')
+    const tables = await request('/tables', { headers })
     const occupiedTable = tables.find(candidate => candidate.id === table.id)
     assert.equal(occupiedTable.orderId, order.id)
     assert.equal(Number(occupiedTable.total), Number(product.price) * 4)
@@ -402,7 +406,7 @@ async function main() {
     await request(`/orders/${order.id}/items/${firstAdd.item.id}`, {
       method: 'DELETE', headers
     })
-    detail = await request(`/orders/${order.id}`)
+    detail = await request(`/orders/${order.id}`, { headers })
     assert.deepEqual(detail.items, [])
     assert.equal(Number(detail.total), 0)
 
@@ -426,12 +430,12 @@ async function main() {
       body: JSON.stringify({ productId: product.id, quantity: 1, notes: 'extra salsa' })
     })
     assert.notEqual(differentNotes.item.id, notedItem.item.id)
-    detail = await request(`/orders/${order.id}`)
+    detail = await request(`/orders/${order.id}`, { headers })
     assert.equal(detail.items.length, 2)
     const expectedRevenue = Number(detail.total)
 
     const assertOccupied = async expectedStatus => {
-      const currentTables = await request('/tables')
+      const currentTables = await request('/tables', { headers })
       const currentTable = currentTables.find(candidate => candidate.id === table.id)
       assert.equal(currentTable.status, 'occupied')
       assert.equal(currentTable.orderId, order.id)
@@ -552,7 +556,7 @@ async function main() {
     assert.equal(mixedPayment.breakdown.length, 2)
     await request(`/orders/${mixedOrder.id}/close`, { method: 'POST', headers: roleHeaders('cashier') })
 
-    const tablesAfterClose = await request('/tables')
+    const tablesAfterClose = await request('/tables', { headers })
     const freeTable = tablesAfterClose.find(candidate => candidate.id === table.id)
     assert.equal(freeTable.status, 'free')
     assert.equal(freeTable.tableSession, null)
