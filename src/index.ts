@@ -19,6 +19,7 @@ import { AuthChallenge, AuthChallengePurpose } from './entities/AuthChallenge'
 import { Reservation, ReservationStatus } from './entities/Reservation'
 import { Payment, PaymentMethod } from './entities/Payment'
 import { CustomerOrderRequest, CustomerOrderRequestItem, CustomerOrderRequestStatus } from './entities/CustomerOrderRequest'
+import { businessBodyParser, registerBusinessRoutes } from './business'
 
 const app = express()
 const httpServer = createServer(app)
@@ -31,6 +32,7 @@ if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
 const JWT_SECRET = process.env.JWT_SECRET || 'resto-pos-secret-key-2024'
 
 app.use(cors({ origin: corsOrigin }))
+app.use('/business', businessBodyParser)
 app.use(express.json())
 
 const authRate = new Map<string, { count: number; resetAt: number }>()
@@ -2213,6 +2215,9 @@ app.get('/stats', authenticateToken, async (req: Request, res: Response) => {
     res.status(500).json({ error: 'Error al obtener estadísticas' })
   }
 })
+
+// ============ BUSINESS BRANDING ============
+registerBusinessRoutes(app, () => AppDataSource.getRepository(Restaurant), authenticateToken, requireRole(UserRole.ADMIN))
 
 // ============ HEALTH CHECK ============
 app.get('/health', (req: Request, res: Response) => {

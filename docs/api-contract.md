@@ -84,6 +84,16 @@ restaurant/company.
 Roles are `admin`, `waiter`, `kitchen`, and `cashier`. Statuses are
 `pending_activation`, `active`, `disabled`, and `password_reset_required`.
 
+## Business branding
+
+- `GET /public/business` (no JWT) returns `{ name, brandColor, logo }`; every
+  field is `null` until configured.
+- `PUT /business` (ADMIN) accepts any subset of those fields and returns the
+  same shape. `name`: 1-80 characters. `brandColor`: `#RRGGBB` or `null` for the
+  default. `logo`: PNG, JPEG or WebP data URL up to 300,000 characters, or `null`.
+
+Requires migration `RestaurantBranding1784900000000`.
+
 ## Menu administration
 
 Public/POS-compatible reads remain unchanged:

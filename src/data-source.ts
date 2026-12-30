@@ -19,6 +19,7 @@ import { Payment } from "./entities/Payment"
 import { PaymentsAndTableAdministration1784700000000 } from "./migrations/1784700000000-PaymentsAndTableAdministration"
 import { CustomerOrderRequest, CustomerOrderRequestItem } from "./entities/CustomerOrderRequest"
 import { PublicQrAndCustomerOrderRequests1784800000000 } from "./migrations/1784800000000-PublicQrAndCustomerOrderRequests"
+import { RestaurantBranding1784900000000 } from "./migrations/1784900000000-RestaurantBranding"
 import 'dotenv/config'
 
 const bootstrapSchema = process.env.DB_BOOTSTRAP_SCHEMA === 'true'
@@ -41,7 +42,8 @@ export const AppDataSource = new DataSource({
     OfficialAuthentication1784340000000,
     MenuAndReservations1784600000000,
     PaymentsAndTableAdministration1784700000000,
-    PublicQrAndCustomerOrderRequests1784800000000
+    PublicQrAndCustomerOrderRequests1784800000000,
+    RestaurantBranding1784900000000
   ],
   extra: useSsl
     ? {
